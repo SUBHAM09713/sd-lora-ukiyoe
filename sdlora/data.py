@@ -33,7 +33,7 @@ def prepare(parquet: str, out: str, min_side: int = 384):
     out = Path(out)
     (out / "images").mkdir(parents=True, exist_ok=True)
     d = pd.read_parquet(parquet)
-    meta, skipped = [], 0
+    meta, skipped, seen = [], 0, set()
     for i, r in enumerate(d.itertuples(index=False)):
         b = r.image["bytes"]
         im = Image.open(io.BytesIO(b)).convert("RGB")
@@ -41,6 +41,10 @@ def prepare(parquet: str, out: str, min_side: int = 384):
             skipped += 1
             continue
         key = hashlib.md5(b).hexdigest()[:12]
+        if key in seen:  # the dataset has a few exact duplicates
+            skipped += 1
+            continue
+        seen.add(key)
         center_square(im).save(out / "images" / f"{key}.jpg", quality=95)
         meta.append({"key": key, "split": split_of(key), "w": im.size[0], "h": im.size[1]})
     (out / "meta.json").write_text(json.dumps(meta, indent=0))
