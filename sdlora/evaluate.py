@@ -89,7 +89,8 @@ def score(out: Path, data: Path, arms: list[str], device: str = "cuda"):
     res = {}
     # reference: how "ukiyo-e" do the real held-out prints themselves score?
     res["real held-out prints"] = {
-        "style": float((held @ centroid.T).mean()),
+        # leave-one-out: each held-out print against the centroid of the others
+        "style": float((held * torch.nn.functional.normalize(held.sum(0, keepdim=True) - held, dim=-1)).sum(-1).mean()),
         "ukiyoe_p": float(((100 * held @ media.T).softmax(-1)[:, 0]).mean()),
         "copy": float((held @ train.T).max(1).values.mean()),
     }
