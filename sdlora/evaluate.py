@@ -43,7 +43,7 @@ def generate(arms: dict, out: Path, seeds=(0, 1), steps=25):
         d.mkdir(parents=True, exist_ok=True)
         pipe.unload_lora_weights()
         if lora:
-            pipe.load_lora_weights(lora)
+            pipe.load_lora_weights(lora, weight_name="pytorch_lora_weights.safetensors")  # name needed offline
         for si, subj in enumerate(SUBJECTS):
             prompt = f"{subj}, {STYLE}" if style_words else subj
             for s in seeds:
