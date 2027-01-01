@@ -2,7 +2,7 @@
 
 Arms: plain SD, SD with "ukiyo-e" in the prompt (prompting alone), and the LoRA at several
 training steps and strengths. Every arm gets the same 20 held-out subjects and seeds.
-Scores use CLIP (open_clip ViT-B/32), which was not used in training.
+Scores use CLIP ViT-B/32 (LAION-2B), which was not used in training.
   style     cosine similarity to the centroid of held-out real prints (never trained on)
   ukiyoe_p  zero-shot CLIP probability of "a ukiyo-e woodblock print" vs other media
   content   CLIP similarity between image and the subject text (without style words)
@@ -60,23 +60,25 @@ def generate(arms: dict, out: Path, seeds=(0, 1), steps=25):
 
 
 @torch.no_grad()
-def score(out: Path, data: Path, arms: list[str]):
-    import open_clip
+def score(out: Path, data: Path, arms: list[str], device: str = "cuda"):
+    """CLIP ViT-B/32 (LAION-2B weights, the same model open_clip calls laion2b_s34b_b79k) via transformers."""
     from PIL import Image
+    from transformers import CLIPModel, CLIPProcessor
 
-    model, _, pre = open_clip.create_model_and_transforms("ViT-B-32", pretrained="laion2b_s34b_b79k")
-    tok = open_clip.get_tokenizer("ViT-B-32")
-    model = model.cuda().eval()
+    name = "laion/CLIP-ViT-B-32-laion2B-s34B-b79K"
+    model = CLIPModel.from_pretrained(name).to(device).eval()
+    proc = CLIPProcessor.from_pretrained(name)
 
     def img_emb(paths):
         es = []
         for i in range(0, len(paths), 32):
-            x = torch.stack([pre(Image.open(p).convert("RGB")) for p in paths[i:i + 32]]).cuda()
-            es.append(torch.nn.functional.normalize(model.encode_image(x).float(), dim=-1))
+            x = proc(images=[Image.open(p).convert("RGB") for p in paths[i:i + 32]], return_tensors="pt")["pixel_values"].to(device)
+            es.append(torch.nn.functional.normalize(model.get_image_features(pixel_values=x).float(), dim=-1))
         return torch.cat(es)
 
     def txt_emb(t):
-        return torch.nn.functional.normalize(model.encode_text(tok(t).cuda()).float(), dim=-1)
+        enc = proc(text=t, return_tensors="pt", padding=True).to(device)
+        return torch.nn.functional.normalize(model.get_text_features(**enc).float(), dim=-1)
 
     meta = json.loads((data / "meta.json").read_text())
     held = img_emb([data / "images" / f"{m['key']}.jpg" for m in meta if m["split"] == "heldout"])
@@ -94,7 +96,7 @@ def score(out: Path, data: Path, arms: list[str]):
     for arm in arms:
         files = sorted((out / arm).glob("*.jpg"))
         e = img_emb(files)
-        idx = torch.tensor([int(f.stem.split("_")[0]) for f in files]).cuda()
+        idx = torch.tensor([int(f.stem.split("_")[0]) for f in files]).to(device)
         nn = (e @ train.T).max(1).values
         res[arm] = {
             "style": float((e @ centroid.T).mean()),

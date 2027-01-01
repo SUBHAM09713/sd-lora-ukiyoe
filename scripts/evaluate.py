@@ -22,9 +22,12 @@ def slug(s):
 
 
 if __name__ == "__main__":
+    import sys
+    import torch
     arms = {slug(k): v for k, v in ARMS.items()}
-    generate(arms, OUT)
-    res = score(OUT, Path("data"), list(arms))
+    if "--score-only" not in sys.argv:
+        generate(arms, OUT)
+    res = score(OUT, Path("data"), list(arms), device="cuda" if "--cpu" not in sys.argv and torch.cuda.is_available() else "cpu")
     named = {"real held-out prints": res.pop("real held-out prints")}
     named.update({k: res[slug(k)] for k in ARMS})
     Path("results").mkdir(exist_ok=True)
