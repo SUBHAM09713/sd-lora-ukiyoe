@@ -36,24 +36,6 @@ fig.tight_layout()
 fig.savefig(OUT / "samples.jpg", dpi=130)
 plt.close(fig)
 
-# 2. trade-off: style vs content
-fig, ax = plt.subplots(figsize=(6.8, 4.6))
-for name in ARMS:
-    v = m[name]
-    col = "#888" if name.startswith("SD") else "#c0392b"
-    ax.scatter(v["content"], v["style"], s=55, color=col, zorder=3)
-    ax.annotate(name, (v["content"], v["style"]), xytext=(6, 4), textcoords="offset points", fontsize=8)
-ax.axhline(m["real held-out prints"]["style"], color="#2e7d32", ls="--", lw=1)
-ax.text(ax.get_xlim()[0], m["real held-out prints"]["style"], " real prints (held out)", va="bottom", fontsize=8, color="#2e7d32")
-ax.set_xlabel("content: CLIP match to the subject text  →  keeps the prompt")
-ax.set_ylabel("style: CLIP similarity to real ukiyo-e  →")
-ax.grid(alpha=.3)
-for s in ("top", "right"):
-    ax.spines[s].set_visible(False)
-fig.tight_layout()
-fig.savefig(OUT / "style_vs_content.png", dpi=150)
-plt.close(fig)
-
 # 3. training loss
 log = json.loads(Path("runs/lora/train_log.json").read_text())
 import numpy as np

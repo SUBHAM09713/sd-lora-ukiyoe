@@ -1,0 +1,9 @@
+torch>=2.3
+diffusers==0.33.1
+transformers>=4.45,<5
+peft==0.15.2
+bitsandbytes>=0.43
+pandas
+pyarrow
+matplotlib
+pillow
