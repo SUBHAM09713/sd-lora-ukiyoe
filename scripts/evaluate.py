@@ -33,4 +33,4 @@ if __name__ == "__main__":
     Path("results").mkdir(exist_ok=True)
     Path("results/metrics.json").write_text(json.dumps(named, indent=1))
     for k, v in named.items():
-        print(k, {a: round(b, 3) if isinstance(b, float) else b for a, b in v.items()})
+        print(k, {a: round(b, 3) if isinstance(b, float) else b for a, b in v.items() if a != "per_image"})

@@ -107,5 +107,7 @@ def score(out: Path, data: Path, arms: list[str], device: str = "cuda"):
             "copy_max": float(nn.max()),
             "n_over_0.9": int((nn > 0.9).sum()),
             "n": len(files),
+            "per_image": {"file": [f.name for f in files], "style": (e @ centroid.T).squeeze(1).tolist(),
+                          "content": (e * subj[idx]).sum(-1).tolist()},
         }
     return res
